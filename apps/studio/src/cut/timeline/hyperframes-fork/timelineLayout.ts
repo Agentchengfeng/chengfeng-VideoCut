@@ -4,7 +4,8 @@
  *
  * Product reduction: the Store-owned `ZoomMode` type and time formatter are
  * replaced, and the shared top pad is compacted to 8px. Row rendering and hit
- * testing still share source-derived geometry; horizontal time math is unchanged.
+ * testing share one geometry. Product Fit maps the real composition duration,
+ * rather than the upstream minimum empty editing surface, onto the viewport.
  */
 export type ZoomMode = "fit" | "manual";
 
@@ -16,7 +17,8 @@ function formatTime(time: number): string {
 }
 
 /* ── Layout constants ──────────────────────────────────────────────── */
-export const GUTTER = 32;
+/** Room for a readable track name; ruler, lanes and hit testing share it. */
+export const GUTTER = 96;
 export const TRACK_H = 48;
 export const RULER_H = 24;
 export const CLIP_Y = 3;
@@ -84,15 +86,11 @@ export function getTimelineRowFromY(contentY: number): number {
  */
 export const DRAG_EXTEND_MARGIN_PX = 160;
 /**
- * The rendered timeline always spans at least this many seconds of ruler +
- * track lanes, even when the composition is shorter — the empty space on the
- * right is a real, drag/drop-enabled surface (clips can be moved into it; the
- * composition grows on commit, content-driven). In fit mode the fit pps is
- * derived against this floor, so a 10s comp renders as ~1/6 of the viewport.
- * This is physical canvas space only: Product must not expose it as additional
- * composition time in the ruler, Player, or screen-reader summary.
+ * An empty or invalid document needs a finite viewing scale before content
+ * exists. This is ONLY a view fallback, never a floor for a real composition,
+ * a ruler duration or a value written back to the EDL.
  */
-export const MIN_TIMELINE_EXTENT_S = 60;
+export const EMPTY_TIMELINE_EXTENT_S = 10;
 
 /* ── Tick generation ──────────────────────────────────────────────── */
 // fallow-ignore-next-line complexity
@@ -214,28 +212,26 @@ export function formatTimelineTickLabel(time: number, duration: number, majorInt
 
 /* ── Width / duration derivation ──────────────────────────────────── */
 /**
- * Fit-mode pixels-per-second: fill the viewport with the true composition
- * duration, while never mapping fewer than MIN_TIMELINE_EXTENT_S physical
- * seconds onto it — a short comp takes a fraction of the width and keeps an
- * empty drag/drop surface on the right. The surface is deliberately not an
- * extension of the user-visible time domain.
- * Manual zoom multiplies this base, so the floor only anchors the default.
+ * Fit-mode pixels-per-second: the real composition fills the available width,
+ * including short clips. Recompute from the observed viewport width on resize.
+ * Empty/unusable inputs have a finite fallback without extending the EDL.
  */
 export function getTimelineFitPps(viewportWidth: number, effectiveDuration: number): number {
-  const safeDuration =
-    Number.isFinite(effectiveDuration) && effectiveDuration > 0 ? effectiveDuration : 0;
-  const span = Math.max(safeDuration, MIN_TIMELINE_EXTENT_S);
-  if (!Number.isFinite(viewportWidth) || viewportWidth <= GUTTER + TRACKS_LEFT_PAD) return 100;
-  return (viewportWidth - GUTTER - TRACKS_LEFT_PAD - 2) / span;
+  const span = Number.isFinite(effectiveDuration) && effectiveDuration > 0
+    ? effectiveDuration : EMPTY_TIMELINE_EXTENT_S;
+  const availableWidth = viewportWidth - GUTTER - TRACKS_LEFT_PAD - 2;
+  if (!Number.isFinite(availableWidth) || availableWidth <= 0) return 100;
+  const pps = availableWidth / span;
+  return Number.isFinite(pps) && pps > 0 ? pps : 100;
 }
 
 /**
  * The rendered timeline extent in px. Always covers, whichever is largest:
  * the actual clip content, the visible viewport (no dead black after short
  * content — CapCut-style), a live drag or resize ghost plus the auto-scroll
- * margin (drag/trim-to-extend), and the MIN_TIMELINE_EXTENT_S floor. Only the
- * RENDERED extent grows; clip positions/durations and the ruler's semantic
- * duration are untouched.
+ * margin (drag/trim-to-extend). There is no fixed duration floor: otherwise a
+ * short clip fitted to the viewport would still get a huge empty scrollbar.
+ * Only RENDERED extent grows; the EDL and ruler duration are untouched.
  */
 export function getTimelineDisplayContentWidth(input: {
   trackContentWidth: number;
@@ -244,13 +240,12 @@ export function getTimelineDisplayContentWidth(input: {
   dragGhostEndPx?: number;
   resizeGhostEndPx?: number;
 }): number {
-  const safePps = Number.isFinite(input.pps) ? Math.max(input.pps, 0) : 0;
+  const positiveWidth = (width: number) => Number.isFinite(width) ? Math.max(0, width) : 0;
   return Math.max(
-    input.trackContentWidth,
-    input.viewportWidth - GUTTER - TRACKS_LEFT_PAD - 2,
-    input.dragGhostEndPx ?? 0,
-    input.resizeGhostEndPx ?? 0,
-    MIN_TIMELINE_EXTENT_S * safePps,
+    positiveWidth(input.trackContentWidth),
+    positiveWidth(input.viewportWidth - GUTTER - TRACKS_LEFT_PAD - 2),
+    positiveWidth(input.dragGhostEndPx ?? 0),
+    positiveWidth(input.resizeGhostEndPx ?? 0),
   );
 }
 
@@ -397,9 +392,13 @@ export function resolveTimelineAssetDrop(
 ): { start: number; track: number } {
   const x = clientX - input.rectLeft + input.scrollLeft - GUTTER - TRACKS_LEFT_PAD;
   const contentY = clientY - input.rectTop + input.scrollTop;
+  // Long compositions can legitimately fit at less than one pixel per second.
+  const pps = Number.isFinite(input.pixelsPerSecond) && input.pixelsPerSecond > 0
+    ? input.pixelsPerSecond : 1;
+  const duration = Number.isFinite(input.duration) ? Math.max(0, input.duration) : 0;
   const start = Math.max(
     0,
-    Math.min(input.duration, Math.round((x / Math.max(input.pixelsPerSecond, 1)) * 100) / 100),
+    Math.min(duration, Number.isFinite(x) ? Math.round((x / pps) * 100) / 100 : 0),
   );
   // Row from the shared row→y inverse so the top pad is honoured; a drop in the
   // pad above the first lane floors to row 0, a drop in the bottom pad rounds

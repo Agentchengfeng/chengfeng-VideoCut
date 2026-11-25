@@ -21,6 +21,7 @@ import {
 } from "@video-workbench/core";
 import type { ProjectEditListState } from "../../components/useProjectEditList";
 import { useRuntimeProtection } from "../../runtime/useRuntimeProtection";
+import { TimelineSelectionProvider, useTimelineSelection, useTimelineSelectionOwner } from "./timelineSelection";
 import {
   buildDeleteOperation,
   buildMoveOperation,
@@ -118,7 +119,11 @@ function isInteractiveShortcutTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function CutTimeline({
+export function CutTimeline(props: Parameters<typeof CutTimelineContent>[0]) {
+  return <TimelineSelectionProvider key={props.projectId}><CutTimelineContent {...props} /></TimelineSelectionProvider>;
+}
+
+function CutTimelineContent({
   soundEffectsTrack,
   markersTrack,
   projectId,
@@ -164,7 +169,9 @@ export function CutTimeline({
   const editListRevisionRef = useRef(editList.revision);
   editListProjectIdRef.current = editList.projectId;
   editListRevisionRef.current = editList.revision;
-  const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
+  const selection = useTimelineSelection();
+  const selectedClipId = selection.target?.kind === "main" ? selection.target.id : null;
+  const setSelectedClipId = useCallback((id: string | null) => selection.store.select(id ? { kind: "main", id } : null), [selection.store]);
   const [hoveredClipId, setHoveredClipId] = useState<string | null>(null);
   const [draggingClipId, setDraggingClipId] = useState<string | null>(null);
   const [movePreview, setMovePreview] = useState<MovePreview | null>(null);
@@ -235,6 +242,7 @@ export function CutTimeline({
   const selectedSegment = segments.find((segment) => segment.id === selectedClipId) ?? null;
   const canSplitSelected = Boolean(
     selectedSegment &&
+    !movePreview && !trimPreview && !draggingClipId && editList.saveState !== "saving" &&
     timelineTime >= selectedSegment.timelineStart + EDIT_LIST_MIN_SEGMENT_SECONDS &&
     timelineTime <= selectedSegment.timelineStart + editListSegmentDuration(selectedSegment) -
       EDIT_LIST_MIN_SEGMENT_SECONDS,
@@ -416,8 +424,10 @@ export function CutTimeline({
     setLocalError(null);
     try {
       await editList.patchOperation(operation);
+      return true;
     } catch (cause) {
       setLocalError(cause instanceof Error ? cause.message : "时间线修改失败");
+      return false;
     }
   }, [editList]);
 
@@ -444,10 +454,12 @@ export function CutTimeline({
     }
   }, [canSplitSelected, commit, document, selectedSegment, timelineTime]);
 
-  const deleteSelected = useCallback(() => {
-    if (!selectedSegment || segments.length <= 1) return;
-    void commit(buildDeleteOperation(selectedSegment));
-  }, [commit, segments.length, selectedSegment]);
+  useTimelineSelectionOwner(selection.store, "main", {
+    canDelete: id => segments.some(segment => segment.id === id) && segments.length > 1 && editList.saveState !== "saving" && !movePreview && !trimPreview && !draggingClipId,
+    remove: async id => { const segment = segments.find(item => item.id === id); return segment ? commit(buildDeleteOperation(segment)) : false; },
+    reason: segments.length <= 1 ? "不能删除最后一个口播片段" : movePreview || trimPreview || draggingClipId ? "请先结束拖动" : "口播正在保存",
+  });
+  const deleteSelected = useCallback(() => { void selection.store.deleteSelected(); }, [selection.store]);
 
   const beginMove = (
     event: ReactPointerEvent<HTMLElement>,
@@ -621,7 +633,7 @@ export function CutTimeline({
         return;
       }
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      if ((event.key === "Delete" || event.key === "Backspace") && selectedSegment) {
+      if ((event.key === "Delete" || event.key === "Backspace") && selection.target) {
         event.preventDefault();
         deleteSelected();
       }
@@ -636,7 +648,7 @@ export function CutTimeline({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [canUndo, deleteSelected, onUndo, selectedSegment, splitSelected]);
+  }, [canUndo, deleteSelected, onUndo, selectedSegment, splitSelected, selection.target]);
 
   const beginTrim = (
     event: ReactPointerEvent<HTMLElement>,
@@ -851,23 +863,31 @@ export function CutTimeline({
       data-edit-list-mode={document.mode}
       data-linked-av-tracks="true"
       data-hyperframes-timeline-fork="active"
+      onPointerDownCapture={(event) => {
+        const target = event.target as Element;
+        const visual = target.closest<HTMLElement>("[data-visual-layer-id]");
+        const insert = target.closest<HTMLElement>("[data-insert-clip-id]");
+        if (visual?.dataset.visualLayerId) selection.store.select({kind:"visual",id:visual.dataset.visualLayerId});
+        else if (insert?.dataset.insertClipId) selection.store.select({kind:"insert",id:insert.dataset.insertClipId});
+      }}
     >
       <TimelineToolbar
         {...(document.schemaVersion === 2 ? {
           editingNotice: "多源顺序口播：波形与缩略图待生成；分割、删除暂不支持撤销，并会清空当前撤销记录。",
         } : {})}
-        selectionActive
         canUndo={canUndo}
         onUndo={onUndo}
-        onSelectTool={() => setLocalError(null)}
         snappingEnabled={snappingEnabled}
         onSnappingEnabledChange={setSnappingEnabled}
         canSplit={canSplitSelected && editList.saveState !== "saving"}
         onSplit={splitSelected}
-        canDelete={Boolean(
-          selectedSegment && segments.length > 1 && editList.saveState !== "saving"
-        )}
+        canDelete={selection.canDelete}
+        deleteLabel={`删除${selection.label}`}
+        deleteReason={selection.reason}
         onDelete={deleteSelected}
+        saveStatus={saveStatus}
+        selectionLabel={selection.target ? selection.label : undefined}
+        error={selection.error || localError || (editList.saveState === "error" || editList.saveState === "conflict" ? saveStatus : null)}
         zoomMode={zoomMode}
         manualZoomPercent={manualZoomPercent}
         onZoomModeChange={(mode) => {
@@ -876,16 +896,6 @@ export function CutTimeline({
         }}
         onManualZoomPercentChange={setManualZoomPercent}
       />
-
-      {saveStatus && (
-        <span className={`cf-cut-timeline-save-status is-${editList.saveState}`}>
-          {saveStatus}
-        </span>
-      )}
-
-      {(localError || editList.saveState === "error" || editList.saveState === "conflict") && (
-        <div className="cf-cut-timeline-error" role="alert">{localError ?? saveStatus}</div>
-      )}
 
       <Timeline
         soundEffectsTrack={soundEffectsTrack?.(pixelsPerSecond, displayContentWidth)}
@@ -898,10 +908,11 @@ export function CutTimeline({
         seamMarkers={seamMarkers}
         onSeamMarkerClick={(time) => onSeek(time)}
         onInsertClipClick={(clipId) => {
+          selection.store.select({kind:"insert",id:clipId});
           const clip = insertClips.find((candidate) => candidate.id === clipId);
           if (clip) onSeek(clip.start);
         }}
-        {...(onVisualLayerClick ? { onVisualLayerClick } : {})}
+        onVisualLayerClick={(id) => { selection.store.select({kind:"visual",id}); onVisualLayerClick?.(id); }}
         pixelsPerSecond={pixelsPerSecond}
         displayContentWidth={displayContentWidth}
         rulerDuration={rulerDuration}

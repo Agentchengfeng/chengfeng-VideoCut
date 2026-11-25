@@ -30,6 +30,7 @@ vi.mock("./CutAudioWaveform", () => ({
 }));
 
 import { CutTimeline } from "./CutTimeline";
+import { GUTTER } from "./hyperframes-fork/timelineLayout";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -287,7 +288,7 @@ describe("CutTimeline HyperFrames-style trim interaction", () => {
     };
     const rendered = renderTimeline(editList);
     const undo = rendered.host.querySelector<HTMLButtonElement>(
-      'button[aria-label="撤销上一次编辑"]',
+      'button[aria-label="撤销口播编辑"]',
     );
     expect(undo).not.toBeNull();
     expect(undo?.disabled).toBe(false);
@@ -364,7 +365,7 @@ describe("CutTimeline HyperFrames-style trim interaction", () => {
 
     expect(timeline?.getAttribute("aria-label")).toBe("视频与原声联动时间线");
     const canvas = timelineCanvas(rendered.host);
-    expect(canvas.dataset.gutterWidth).toBe("32");
+    expect(canvas.dataset.gutterWidth).toBe(String(GUTTER));
     expect(canvas.dataset.leftPadding).toBe("48");
     expect(canvas.dataset.rulerHeight).toBe("24");
     expect(canvas.dataset.topPadding).toBe("8");
@@ -406,10 +407,10 @@ describe("CutTimeline HyperFrames-style trim interaction", () => {
     const leftPad = lanes[0]?.children[1] as HTMLElement | undefined;
     const track = rendered.host.querySelector<HTMLElement>(".cf-cut-track");
     if (!gutter) throw new Error("Expected fixed lane labels");
-    expect(gutter.getAttribute("aria-label")).toBe("视频轨");
-    expect(gutter.style.width).toBe("32px");
+    expect(gutter.getAttribute("aria-label")).toBe("口播主轨 · 视频与原声联动");
+    expect(gutter.style.width).toBe(`${GUTTER}px`);
     expect(leftPad?.style.width).toBe("48px");
-    expect(lanes[1]?.firstElementChild?.getAttribute("aria-label")).toBe("原声轨");
+    expect(lanes[1]?.firstElementChild?.getAttribute("aria-label")).toBe("口播原声轨 · 随口播片段联动");
     expect(track?.getAttribute("role")).toBe("listbox");
     expect(track?.getAttribute("aria-orientation")).toBe("horizontal");
     act(() => gutter.dispatchEvent(pointerEvent("pointerdown", { clientX: -1 })));
@@ -418,14 +419,14 @@ describe("CutTimeline HyperFrames-style trim interaction", () => {
     act(() => rendered.root.unmount());
   });
 
-  it("keeps ruler and screen-reader duration equal to the EDL even with physical empty canvas", () => {
+  it("fits the actual EDL and keeps ruler and screen-reader duration consistent", () => {
     const document = editListFixture();
     const rendered = renderTimeline(stateFixture(document));
     const track = rendered.host.querySelector<HTMLElement>(".cf-cut-track.is-video");
     if (!track) throw new Error("Expected video track");
 
     const pixelsPerSecond = timelinePixelsPerSecond(rendered.host);
-    expect(Number.parseFloat(track.style.width)).toBeGreaterThan(document.duration * pixelsPerSecond);
+    expect(Number.parseFloat(track.style.width)).toBeCloseTo(document.duration * pixelsPerSecond);
     expect(rendered.host.textContent).toContain("时间线从 00:00 到 10.00 秒");
     expect(rendered.host.textContent).toContain("00:10");
     expect(rendered.host.textContent).not.toContain("01:00");
@@ -808,6 +809,16 @@ describe("CutTimeline pointer move transaction", () => {
         (clip) => clip.dataset.edlSegmentId,
       ),
     ).toEqual(["a-roll-0002", "a-roll-0001"]);
+    expect(patchOperation).not.toHaveBeenCalled();
+
+    // A live gesture owns its pending transaction; neither deletion nor split
+    // may race that transaction before pointerup commits it exactly once.
+    expect(rendered.host.querySelector<HTMLButtonElement>('button[aria-label="删除口播片段"]')?.disabled).toBe(true);
+    expect(rendered.host.querySelector<HTMLButtonElement>('button[aria-label="在播放头拆分"]')?.disabled).toBe(true);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Delete" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "s" }));
+    });
     expect(patchOperation).not.toHaveBeenCalled();
 
     act(() => window.dispatchEvent(pointerEvent("pointerup", { clientX: 700, pointerId: 22 })));

@@ -16,7 +16,7 @@ afterEach(() => {
 
 function setup(overrides: Partial<TimelineToolbarProps> = {}) {
   const props: TimelineToolbarProps = {
-    canUndo: true, onUndo: vi.fn(), onSelectTool: vi.fn(),
+    canUndo: true, onUndo: vi.fn(),
     snappingEnabled: true, onSnappingEnabledChange: vi.fn(),
     canSplit: true, onSplit: vi.fn(), canDelete: true, onDelete: vi.fn(),
     zoomMode: "manual", manualZoomPercent: 100,
@@ -68,19 +68,18 @@ describe("responsive timeline toolbar", () => {
   it("preserves every named action in its wrapping group", () => {
     const { host } = setup();
     expect([...host.querySelectorAll(".cf-hf-timeline-toolbar__edit button")].map((button) => button.getAttribute("aria-label")))
-      .toEqual(["撤销上一次编辑", "选择工具", "切换时间线吸附", "在播放头拆分", "删除片段"]);
+      .toEqual(["撤销口播编辑", "切换时间线吸附", "在播放头拆分", "删除片段"]);
     expect([...host.querySelectorAll(".cf-hf-timeline-toolbar__zoom button")].map((button) => button.getAttribute("aria-label")))
-      .toEqual(["适应时间线宽度", "缩小时间线", "放大时间线"]);
+      .toEqual(["适应成片", "缩小时间线", "放大时间线"]);
     expect(host.querySelector('input[aria-label="时间线缩放"]')).not.toBeNull();
   });
 
   it("retains editing, snapping and logarithmic zoom handlers", () => {
     const { props, button } = setup();
     act(() => {
-      for (const label of ["撤销上一次编辑", "选择工具", "切换时间线吸附", "在播放头拆分", "删除片段", "适应时间线宽度", "缩小时间线", "放大时间线"]) button(label).click();
+      for (const label of ["撤销口播编辑", "切换时间线吸附", "在播放头拆分", "删除片段", "适应成片", "缩小时间线", "放大时间线"]) button(label).click();
     });
     expect(props.onUndo).toHaveBeenCalledOnce();
-    expect(props.onSelectTool).toHaveBeenCalledOnce();
     expect(props.onSnappingEnabledChange).toHaveBeenCalledWith(false);
     expect(props.onSplit).toHaveBeenCalledOnce();
     expect(props.onDelete).toHaveBeenCalledOnce();
@@ -92,7 +91,7 @@ describe("responsive timeline toolbar", () => {
   it("keeps unavailable edit actions disabled", () => {
     const { props, button } = setup({ canUndo: false, canSplit: false, canDelete: false });
     act(() => {
-      for (const label of ["撤销上一次编辑", "在播放头拆分", "删除片段"]) {
+      for (const label of ["撤销口播编辑", "在播放头拆分", "删除片段"]) {
         expect(button(label).disabled).toBe(true);
         button(label).click();
       }
@@ -100,6 +99,16 @@ describe("responsive timeline toolbar", () => {
     expect(props.onUndo).not.toHaveBeenCalled();
     expect(props.onSplit).not.toHaveBeenCalled();
     expect(props.onDelete).not.toHaveBeenCalled();
+  });
+
+  it("keeps save status and errors in flow and names the actual deletion target", () => {
+    const { host, button } = setup({ canDelete: false, deleteLabel: "删除音效", deleteReason: "请先保存或取消音效调整", saveStatus: "已保存", error: "写入冲突" });
+    expect(button("删除音效").disabled).toBe(true);
+    expect(button("删除音效").getAttribute("aria-description")).toContain("请先保存或取消音效调整");
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("已保存");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe("写入冲突");
+    expect(button("撤销口播编辑").getAttribute("aria-description")).toContain("不包含音频和标记");
+    expect(host.textContent).not.toContain("选择工具");
   });
 
   it("declares pane-driven wrapping without hiding or vertically shrinking actions", () => {

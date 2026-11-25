@@ -15,6 +15,26 @@
   flex: 0 0 auto;
 }
 
+.cf-hf-timeline-toolbar__status {
+  flex: 1 1 110px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.cf-hf-timeline-toolbar__error {
+  position: relative;
+  flex: 0 0 auto;
+  max-height: 64px;
+  overflow: auto;
+  padding: 5px 8px;
+  color: #fca5a5;
+  background: #291817;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
 .cf-hf-timeline-toolbar__zoom {
   flex: 0 1 auto;
   min-width: 0;

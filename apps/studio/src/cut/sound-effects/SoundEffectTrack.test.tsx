@@ -164,10 +164,10 @@ it('renders one row per audio track and writes track numbers only when a cue cha
 
 it('mutes every cue of a track from its header', async () => {
   const ui = await setup();
-  const header = ui.host.querySelector<HTMLButtonElement>('button[aria-label="音频轨 1"]')!;
+  const header = ui.host.querySelector<HTMLButtonElement>('button[aria-label="静音音频轨 1"]')!;
   await act(async () => header.click());
   expect(ui.persisted().document.cues[0].mute).toBe(true);
-  expect(ui.host.querySelector('button[aria-label="音频轨 1"]')!.getAttribute('aria-pressed')).toBe('true'); unmountClean();
+  expect(ui.host.querySelector('button[aria-label="取消静音音频轨 1"]')!.getAttribute('aria-pressed')).toBe('true'); unmountClean();
 });
 
 it('portals audio controls into the feature pane while preserving the same timeline owner', async () => {
@@ -215,7 +215,10 @@ it('does not silently discard an unsaved draft when selecting another audio cue'
   act(() => second.click());
   expect(ui.settingsTarget!.textContent).toContain('请先保存或取消');
   expect(ui.settingsTarget!.querySelector<HTMLInputElement>('input[aria-label="音量（dB）"]')!.value).toBe('-6');
-  expect(second.getAttribute('aria-pressed')).toBe('false');
+  // Selection follows the clicked cue, but its unfinished peer draft is kept;
+  // deletion remains blocked until that draft is saved or cancelled.
+  expect(second.getAttribute('aria-pressed')).toBe('true');
+  expect(ui.host.querySelector('[data-sfx-cue="cue-2"]')?.classList.contains('selected')).toBe(true);
   await ui.submit();
   act(() => second.click());
   expect(second.getAttribute('aria-pressed')).toBe('true');
@@ -318,11 +321,11 @@ it('preserves real multitrack rows, in-clip waveforms and row mute in sidebar mo
   expect(requestSoundEffectPeaks).toHaveBeenCalledWith('test', 'asset-2');
   expect(ui.settingsTarget!.textContent).toContain('音频轨 2');
   expect(ui.host.querySelector('input[type="file"]')).toBeNull();
-  const first = ui.host.querySelector<HTMLButtonElement>('button[aria-label="音频轨 1"]')!;
+  const first = ui.host.querySelector<HTMLButtonElement>('button[aria-label="静音音频轨 1"]')!;
   await act(async () => first.click());
   expect(ui.persisted().document.cues.map(c => c.mute)).toEqual([true, false]);
-  expect(ui.host.querySelector('button[aria-label="音频轨 1"]')!.getAttribute('aria-pressed')).toBe('true');
-  expect(ui.host.querySelector('button[aria-label="音频轨 2"]')!.getAttribute('aria-pressed')).toBe('false');
+  expect(ui.host.querySelector('button[aria-label="取消静音音频轨 1"]')!.getAttribute('aria-pressed')).toBe('true');
+  expect(ui.host.querySelector('button[aria-label="静音音频轨 2"]')!.getAttribute('aria-pressed')).toBe('false');
   expect(ui.host.querySelectorAll('.cf-sfx-wave path')).toHaveLength(2);
   unmountClean();
 });
@@ -357,7 +360,7 @@ it('requires saving or cancelling an inline draft before drag, track mute, or ke
   const ui = await setup(false, true); await ui.open(); ui.edit('音量（dB）', '-6');
   const element = ui.host.querySelector<HTMLElement>('[data-sfx-cue="cue-1"]')!;
   element.setPointerCapture = vi.fn();
-  const header = ui.host.querySelector<HTMLButtonElement>('button[aria-label="音频轨 1"]')!;
+  const header = ui.host.querySelector<HTMLButtonElement>('button[aria-label="静音音频轨 1"]')!;
   expect(header.disabled).toBe(true);
   act(() => element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 100, clientY: 10, pointerId: 1 })));
   expect(element.setPointerCapture).not.toHaveBeenCalled();

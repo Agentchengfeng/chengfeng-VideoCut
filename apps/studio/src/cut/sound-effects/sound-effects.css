@@ -21,9 +21,33 @@
   color: rgb(255 255 255 / 35%);
 }
 
-button.cf-sfx-gutter:hover:not(:disabled),
-button.cf-sfx-gutter[aria-pressed="true"] {
+.cf-timeline-track-heading {
+  box-sizing: border-box;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 8px;
+  color: rgb(255 255 255 / 65%);
+}
+.cf-timeline-track-heading > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-timeline-track-heading > button {
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+.cf-timeline-track-heading > button:focus-visible { outline: 2px solid var(--mint, #3ce6ac); }
+.cf-timeline-track-heading > button:hover:not(:disabled),
+.cf-timeline-track-heading > button[aria-pressed="true"] {
   color: rgb(255 255 255 / 80%);
+  background: rgb(255 255 255 / 8%);
 }
 
 .cf-sfx-pad,

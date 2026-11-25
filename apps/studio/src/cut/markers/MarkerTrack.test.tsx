@@ -134,3 +134,33 @@ it('reloads when the Runtime says markers.json changed (an Agent wrote them thro
   expect(t.host.querySelectorAll('[data-marker]')).toHaveLength(2);
   expect(t.flag('stall-02').style.left).toBe('700px');
 });
+
+it('does not overwrite an externally updated marker with an older dialog draft and newer CAS revision', async () => {
+  const t = await setup();
+  await act(async () => t.flag('stall-01').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  t.edit('名称', '我的未保存调整');
+  t.replace([marker('stall-01', 3.5, '别人的修改')]);
+  await act(async () => { for (const listener of mocks.listeners) listener({projectId:'test',path:'markers.json'}); });
+  expect(t.host.querySelector<HTMLInputElement>('input[aria-label="名称"]')?.value).toBe('我的未保存调整');
+  await t.submit();
+  expect(t.writes).toHaveLength(0);
+  expect(t.host.textContent).toContain('请取消当前调整并重新打开');
+  expect(t.flag('stall-01').textContent).toBe('别人的修改');
+  act(() => t.button('取消').click());
+  await act(async () => t.flag('stall-01').dispatchEvent(new MouseEvent('dblclick', { bubbles:true })));
+  t.edit('名称', '重新审阅后的修改');await t.submit();
+  expect(t.writes[0]).toMatchObject({expectedRevision:'r9',document:{markers:[expect.objectContaining({label:'重新审阅后的修改'})]}});
+});
+
+it('does not discard a dirty marker draft or delete it from a repeated or modified key', async () => {
+  const t = await setup();
+  await act(async () => t.flag('stall-01').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  t.edit('名称', '未保存');
+  act(() => t.flag('stall-01').dispatchEvent(new MouseEvent('dblclick', {bubbles:true})));
+  expect(t.host.querySelector<HTMLInputElement>('input[aria-label="名称"]')?.value).toBe('未保存');
+  await act(async () => t.flag('stall-01').dispatchEvent(new KeyboardEvent('keydown',{key:'Delete',bubbles:true})));
+  expect(t.writes).toHaveLength(0);
+  act(() => t.button('取消').click());
+  await act(async () => {for(const extra of [{repeat:true},{ctrlKey:true},{altKey:true}])t.flag('stall-01').dispatchEvent(new KeyboardEvent('keydown',{key:'Delete',bubbles:true,...extra}));});
+  expect(t.writes).toHaveLength(0);
+});

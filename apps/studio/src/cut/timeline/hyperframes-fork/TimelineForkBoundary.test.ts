@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   GUTTER,
-  MIN_TIMELINE_EXTENT_S,
   RULER_H,
   TRACK_H,
   TRACKS_BOTTOM_PAD,
@@ -65,7 +64,7 @@ describe("Product-owned HyperFrames 0.7.60 Timeline fork boundary", () => {
     expect(provenance).toContain("114 个");
   });
 
-  it("preserves physical 60-second empty-space geometry without extending fit time", () => {
+  it("gives track names room and fits the real composition without extending time", () => {
     expect({
       gutter: GUTTER,
       leftPad: TRACKS_LEFT_PAD,
@@ -76,7 +75,7 @@ describe("Product-owned HyperFrames 0.7.60 Timeline fork boundary", () => {
       bottomPad: TRACKS_BOTTOM_PAD,
       canvas: getTimelineCanvasHeight(2),
     }).toEqual({
-      gutter: 32,
+      gutter: 96,
       leftPad: 48,
       ruler: 24,
       topPad: 8,
@@ -85,19 +84,17 @@ describe("Product-owned HyperFrames 0.7.60 Timeline fork boundary", () => {
       bottomPad: 72,
       canvas: 200,
     });
-    expect(MIN_TIMELINE_EXTENT_S).toBe(60);
-
     const viewportWidth = 800;
     const availableWidth = viewportWidth - GUTTER - TRACKS_LEFT_PAD - 2;
     const shortFitPps = getTimelineFitPps(viewportWidth, 10);
     const longFitPps = getTimelineFitPps(viewportWidth, 100);
-    expect(shortFitPps).toBeCloseTo(availableWidth / 60, 12);
+    expect(shortFitPps).toBeCloseTo(availableWidth / 10, 12);
     expect(longFitPps).toBeCloseTo(availableWidth / 100, 12);
     expect(getTimelineDisplayContentWidth({
       trackContentWidth: 10 * shortFitPps,
       viewportWidth,
       pps: shortFitPps,
-    })).toBeCloseTo(60 * shortFitPps, 12);
+    })).toBeCloseTo(availableWidth, 12);
   });
 
   it("shares compact vertical geometry between rows, canvas and drop inversion without changing time mapping", () => {

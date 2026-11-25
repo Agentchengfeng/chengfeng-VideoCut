@@ -448,14 +448,14 @@ describe("CutWorkspace single-page layout contract", () => {
   it("anchors the timeline below side-by-side content and preview at narrow widths", () => {
     const css = readFileSync('src/cut/cut.css', 'utf8');
     const shell = css.match(/\.cf-cut-workspace \{([^}]+)\}/)?.[1] ?? '';
-    expect(shell).toContain('grid-template-rows: minmax(0, 1fr) var(--cf-cut-timeline-height)');
+    expect(shell).toContain('grid-template-rows: minmax(0, 1fr) 6px var(--cf-cut-timeline-height)');
     expect(shell).toContain('overflow: hidden');
     const narrow = css.slice(css.indexOf('@media (width < 960px)'), css.indexOf('@media (height < 480px)'));
     expect(narrow).toContain('grid-template-columns: clamp(200px, 42vw, 320px) minmax(0, 1fr)');
     expect(narrow).toMatch(/\.cf-cut-workspace\[data-feature-collapsed="true"\]\s*\{[^}]*grid-template-columns:\s*var\(--cf-cut-rail-width\) minmax\(0, 1fr\)/);
     expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-feature-panel\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;/);
     expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-player\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;/);
-    expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-timeline\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*grid-row:\s*2;/);
+    expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-timeline\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*grid-row:\s*3;/);
     expect(css).not.toContain('data-compact-view');
     expect(css).not.toContain('cf-cut-compact-switcher');
     expect(css).not.toContain('clamp(140px, 24dvh, 220px)');
@@ -1553,6 +1553,7 @@ describe("CutWorkspace single-page layout contract", () => {
       "cut-feature-panel",
       "transcript-width-resizer",
       "cut-player",
+      "timeline-height-resizer",
       "cut-timeline",
     ]);
     expect(workspace?.querySelector("[data-testid='transcript-width-resizer']")?.getAttribute("role")).toBe(
@@ -1586,7 +1587,7 @@ describe("CutWorkspace single-page layout contract", () => {
     expect(css).not.toContain("cf-cut-inspector-width");
     expect(css).not.toContain(".cf-cut-inspector");
     expect(css).toContain("column-gap: 0;");
-    expect(css).toContain("row-gap: 3px;");
+    expect(css).toContain("row-gap: 0;");
     expect(css).toContain(".cf-cut-workspace > .cf-cut-timeline");
     expect(css).toContain("grid-column: 1 / -1");
     expect(css).toContain("@media (width < 960px)");

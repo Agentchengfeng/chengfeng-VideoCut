@@ -26,16 +26,19 @@ import {
 
 export interface TimelineToolbarProps {
   editingNotice?: string;
-  selectionActive?: boolean;
   canUndo: boolean;
   onUndo: () => void;
-  onSelectTool: () => void;
   snappingEnabled: boolean;
   onSnappingEnabledChange: (enabled: boolean) => void;
   canSplit: boolean;
   onSplit: () => void;
   canDelete: boolean;
   onDelete: () => void;
+  deleteLabel?: string;
+  deleteReason?: string;
+  saveStatus?: string;
+  selectionLabel?: string;
+  error?: string | null;
   zoomMode: ZoomMode;
   manualZoomPercent: number;
   onZoomModeChange: (mode: ZoomMode) => void;
@@ -50,16 +53,19 @@ const FLAT_DISABLED = `${FLAT_BUTTON} cursor-not-allowed text-neutral-700`;
 
 export function TimelineToolbar({
   editingNotice,
-  selectionActive = true,
   canUndo,
   onUndo,
-  onSelectTool,
   snappingEnabled,
   onSnappingEnabledChange,
   canSplit,
   onSplit,
   canDelete,
   onDelete,
+  deleteLabel = "删除片段",
+  deleteReason = "先选择要删除的对象",
+  saveStatus,
+  selectionLabel,
+  error,
   zoomMode,
   manualZoomPercent,
   onZoomModeChange,
@@ -82,31 +88,16 @@ export function TimelineToolbar({
     >
       <div className="cf-hf-timeline-toolbar__row flex items-center justify-between px-2 py-0.5">
         <div className="cf-hf-timeline-toolbar__edit flex items-center gap-0.5">
-          <Tooltip label={canUndo ? "撤销上一次编辑（⌘Z / Ctrl+Z）" : "没有可撤销的编辑"}>
+          <Tooltip label={canUndo ? "撤销口播编辑（⌘Z / Ctrl+Z），不包含音频和标记" : "没有可撤销的口播编辑"}>
             <button
               type="button"
               disabled={!canUndo}
               onClick={onUndo}
-              aria-label="撤销上一次编辑"
+              aria-label="撤销口播编辑"
+              aria-description="仅撤销口播编辑，不包含音频和标记"
               className={canUndo ? FLAT_IDLE : FLAT_DISABLED}
             >
               <ArrowCounterClockwise size={16} weight="bold" aria-hidden="true" />
-            </button>
-          </Tooltip>
-
-          <div aria-hidden="true" className="mx-1 h-4 w-px bg-neutral-800" />
-
-          <Tooltip label="选择工具（V）">
-            <button
-              type="button"
-              onClick={onSelectTool}
-              aria-label="选择工具"
-              aria-pressed={selectionActive}
-              className={selectionActive ? FLAT_ACTIVE : FLAT_IDLE}
-            >
-              <svg width="16" height="16" viewBox="0 0 12 12" fill="currentColor">
-                <path d="M2 0.5L10 6L6.5 6.5L8.5 11L6.5 11.5L4.5 7L2 9Z" />
-              </svg>
             </button>
           </Tooltip>
 
@@ -155,11 +146,12 @@ export function TimelineToolbar({
             </button>
           </Tooltip>
 
-          <Tooltip label={canDelete ? "删除所选片段" : "先选择要删除的片段"}>
+          <Tooltip label={canDelete ? deleteLabel : deleteReason}>
             <button
               type="button"
               disabled={!canDelete}
-              aria-label="删除片段"
+              aria-label={deleteLabel}
+              aria-description={canDelete ? deleteLabel : deleteReason}
               onClick={onDelete}
               className={canDelete ? FLAT_IDLE : FLAT_DISABLED}
             >
@@ -174,11 +166,12 @@ export function TimelineToolbar({
           )}
         </div>
 
+        {(saveStatus || selectionLabel) && <span className="cf-hf-timeline-toolbar__status" role="status">{selectionLabel && <>已选：{selectionLabel} · </>}{selectionLabel && !canDelete ? deleteReason : saveStatus}</span>}
         <div className="cf-hf-timeline-toolbar__zoom flex items-center gap-0.5">
-          <Tooltip label="适应时间线宽度">
+          <Tooltip label="适应成片：显示完整成片范围">
             <button
               type="button"
-              aria-label="适应时间线宽度"
+              aria-label="适应成片"
               onClick={() => onZoomModeChange("fit")}
               className={`cf-cut-fit-button h-7 rounded-md px-2 text-[11px] font-medium transition-colors ${
                 zoomMode === "fit"
@@ -186,7 +179,7 @@ export function TimelineToolbar({
                   : "text-neutral-400 hover:bg-white/[0.06] hover:text-neutral-200"
               }`}
             >
-              Fit
+              适应成片
             </button>
           </Tooltip>
 
@@ -239,10 +232,11 @@ export function TimelineToolbar({
             className="ml-1 w-[38px] select-none text-right font-mono text-[11px] tabular-nums text-neutral-500"
             aria-label="时间线缩放级别"
           >
-            {zoomMode === "fit" ? "Fit" : `${displayedTimelineZoomPercent}%`}
+            {zoomMode === "fit" ? "完整" : `${displayedTimelineZoomPercent}%`}
           </span>
         </div>
       </div>
+      {error && <div className="cf-hf-timeline-toolbar__error" role="alert">{error}</div>}
     </div>
   );
 }

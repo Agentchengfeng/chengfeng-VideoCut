@@ -24,6 +24,7 @@ import type { ActiveVisual } from "./visual/VisualOverlay";
 import { useProjectVisuals } from "./visual/useProjectVisuals";
 import { SubtitlePlaybackMarker } from "./subtitle/SubtitlePlaybackMarker";
 import { TranscriptPaneResizer, TRANSCRIPT_WIDTH_DEFAULT } from "./layout/TranscriptPaneResizer";
+import { TimelinePaneResizer } from "./layout/TimelinePaneResizer";
 import { CutPlayer } from "./player/CutPlayer";
 import { useAssembledVideoTransport } from "./player/useAssembledVideoTransport";
 import { previewArtifactUrl, usePreviewArtifact } from "./player/previewArtifact";
@@ -293,6 +294,8 @@ export function CutWorkspace({
   const [transcriptWidth, setTranscriptWidth] = useState(TRANSCRIPT_WIDTH_DEFAULT);
   const [isResizingTranscript, setIsResizingTranscript] = useState(false);
   const workspaceRef = useRef<HTMLElement>(null);
+  const [timelineHeight, setTimelineHeight] = useState<number | null>(null);
+  const [isResizingTimeline, setIsResizingTimeline] = useState(false);
   const editListPatchRef = useRef(editList.patchOperation);
   const cutSelectionUpdateRef = useRef(cutSelection.updateCutWordIds);
   editListPatchRef.current = editList.patchOperation;
@@ -634,7 +637,7 @@ export function CutWorkspace({
     <section
       ref={workspaceRef}
       className="cf-cut-workspace"
-      style={{ "--cf-cut-transcript-width": `${transcriptWidth}px` } as CSSProperties}
+      style={{ "--cf-cut-transcript-width": `${transcriptWidth}px`, ...(timelineHeight === null ? {} : { "--cf-cut-timeline-height": `${timelineHeight}px` }) } as CSSProperties}
       data-project-id={projectId}
       data-player-media-count={activeSource ? "1" : "0"}
       data-koubo-layout="single-page"
@@ -647,6 +650,7 @@ export function CutWorkspace({
       data-cut-selection-save-state={cutSelection.saveState}
       data-transcript-resizing={isResizingTranscript ? "true" : "false"}
       data-feature-collapsed={featureCollapsed}
+      data-timeline-resizing={isResizingTimeline}
     >
       <CutFeaturePanel
         projectId={projectId}
@@ -718,6 +722,7 @@ export function CutWorkspace({
         activeVisualLayerId={activeVisual?.layerId ?? null}
       />
 
+      <TimelinePaneResizer workspaceRef={workspaceRef} onHeightChange={setTimelineHeight} onResizingChange={setIsResizingTimeline} />
       <CutTimeline
         markersTrack={(pixelsPerSecond, displayContentWidth) => <MarkerTrack pixelsPerSecond={pixelsPerSecond} displayContentWidth={displayContentWidth} projectId={projectId} editRevision={editList.revision} time={transport.timelineTime} onSeek={seek} />}
         soundEffectsTrack={(pixelsPerSecond, displayContentWidth) => <SoundEffectTrack pixelsPerSecond={pixelsPerSecond} displayContentWidth={displayContentWidth} projectId={projectId} editRevision={editList.revision} time={transport.timelineTime} onSeek={seek} onSaved={artifact.retry} settingsTarget={audioSettingsTarget} onOpenSettings={openAudioSettings} />}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TimelineLaneBaseProps } from "./TimelineTypes";
 import { TimelineClip } from "./TimelineClip";
 import { CLIP_Y, GUTTER, TRACK_H, TRACKS_LEFT_PAD } from "./timelineLayout";
@@ -24,6 +25,35 @@ function TrackIcon({ kind }: { kind: "video" | "audio" }) {
   );
 }
 
+/** Labels describe the projected track; they are not mute or edit buttons. */
+function TrackHead({ name, description, icon, theme }: {
+  name: string;
+  description: string;
+  icon: ReactNode;
+  theme: TimelineLaneBaseProps["theme"];
+}) {
+  return <div
+    className="sticky left-0 z-[12] flex flex-shrink-0 items-center gap-2"
+    data-timeline-track-head={name}
+    style={{
+      boxSizing: "border-box",
+      width: GUTTER,
+      paddingInline: 10,
+      background: theme.gutterBackground,
+      borderRight: `1px solid ${theme.gutterBorder}`,
+      borderBottom: `1px solid ${theme.rowBorder}`,
+      color: "rgba(255,255,255,0.7)",
+      fontSize: 12,
+    }}
+    aria-label={description}
+    title={description}
+    onPointerDown={event => event.stopPropagation()}
+  >
+    <span className="flex flex-shrink-0" aria-hidden="true">{icon}</span>
+    <span className="truncate">{name}</span>
+  </div>;
+}
+
 function TimelineLane({
   kind,
   segments,
@@ -46,20 +76,12 @@ function TimelineLane({
       style={{ height: TRACK_H }}
       data-hyperframes-timeline-lane={kind}
     >
-      <div
-        className="sticky left-0 z-[12] flex flex-shrink-0 flex-col items-center justify-center gap-0.5"
-        style={{
-          width: GUTTER,
-          background: theme.gutterBackground,
-          borderRight: `1px solid ${theme.gutterBorder}`,
-          borderBottom: `1px solid ${theme.rowBorder}`,
-          color: "rgba(255,255,255,0.35)",
-        }}
-        aria-label={isVideo ? "视频轨" : "原声轨"}
-        title={isVideo ? "视频轨" : "原声轨"}
-      >
-        <TrackIcon kind={kind} />
-      </div>
+      <TrackHead
+        name={isVideo ? "口播" : "原声"}
+        description={isVideo ? "口播主轨 · 视频与原声联动" : "口播原声轨 · 随口播片段联动"}
+        icon={<TrackIcon kind={kind} />}
+        theme={theme}
+      />
 
       <div
         aria-hidden="true"
@@ -211,24 +233,16 @@ function VisualLane({
       style={{ height: TRACK_H }}
       data-hyperframes-timeline-lane="visual"
     >
-      <div
-        className="sticky left-0 z-[12] flex flex-shrink-0 flex-col items-center justify-center gap-0.5"
-        style={{
-          width: GUTTER,
-          background: theme.gutterBackground,
-          borderRight: `1px solid ${theme.gutterBorder}`,
-          borderBottom: `1px solid ${theme.rowBorder}`,
-          color: "rgba(255,255,255,0.35)",
-        }}
-        aria-label="动效轨"
-        title="动效轨"
-      >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <TrackHead
+        name="画面"
+        description="画面轨 · 动画与叠加画面"
+        theme={theme}
+        icon={<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3 12.5c2-6 5-8 10-8.5" stroke="currentColor" strokeLinecap="round" />
           <circle cx="4" cy="12" r="1.6" stroke="currentColor" />
           <path d="M11 2.5 13.5 4l-2.5 1.5Z" fill="currentColor" />
-        </svg>
-      </div>
+        </svg>}
+      />
 
       <div
         aria-hidden="true"
@@ -253,6 +267,7 @@ function VisualLane({
           <button
             key={layer.id}
             type="button"
+            data-visual-layer-id={layer.id}
             className={`cf-cut-visual-clip${layer.id === activeVisualLayerId ? " is-active" : ""}`}
             style={{
               left: layer.start * pixelsPerSecond,
@@ -284,23 +299,10 @@ function InsertLane({
   onInsertClipClick,
 }: TimelineLaneBaseProps & { kind: "video" | "audio" }) {
   const isVideo = kind === "video";
-  const name = isVideo ? "插入视频轨" : "插入原声轨";
+  const name = isVideo ? "插入视频" : "插入原声";
   return (
     <div className="relative flex" style={{ height: TRACK_H }} data-hyperframes-timeline-lane={`insert-${kind}`}>
-      <div
-        className="sticky left-0 z-[12] flex flex-shrink-0 flex-col items-center justify-center gap-0.5"
-        style={{
-          width: GUTTER,
-          background: theme.gutterBackground,
-          borderRight: `1px solid ${theme.gutterBorder}`,
-          borderBottom: `1px solid ${theme.rowBorder}`,
-          color: "rgba(255,255,255,0.35)",
-        }}
-        aria-label={name}
-        title={name}
-      >
-        <TrackIcon kind={kind} />
-      </div>
+      <TrackHead name={name} description={`${name}轨`} icon={<TrackIcon kind={kind} />} theme={theme} />
       <div
         aria-hidden="true"
         className="flex-shrink-0"
