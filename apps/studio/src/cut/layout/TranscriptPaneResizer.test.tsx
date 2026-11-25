@@ -145,7 +145,8 @@ describe("TranscriptPaneResizer", () => {
       bubbles: true,
       cancelable: true,
       pointerId: 7,
-      clientX: 440,
+      // The pane is on the right: dragging the separator left widens it.
+      clientX: 400,
     })));
     expect(separator.getAttribute("aria-valuenow")).toBe("340");
     expect(window.localStorage.getItem(TRANSCRIPT_WIDTH_STORAGE_KEY)).toBeNull();
@@ -153,7 +154,7 @@ describe("TranscriptPaneResizer", () => {
       bubbles: true,
       cancelable: true,
       pointerId: 7,
-      clientX: 440,
+      clientX: 400,
     })));
     expect(workspace.getAttribute("data-resizing")).toBe("false");
     expect(window.localStorage.getItem(TRANSCRIPT_WIDTH_STORAGE_KEY)).toBe("340");
@@ -173,7 +174,7 @@ describe("TranscriptPaneResizer", () => {
       bubbles: true,
       cancelable: true,
       pointerId: 8,
-      clientX: 500,
+      clientX: 340,
     })));
     expect(separator.getAttribute("aria-valuenow")).toBe("400");
     act(() => separator.dispatchEvent(pointer("pointercancel", {
@@ -248,7 +249,11 @@ describe("TranscriptPaneResizer", () => {
       bubbles: true,
       cancelable: true,
     })));
+    press("ArrowLeft");
+    expect(separator.getAttribute("aria-valuenow")).toBe("336");
     press("ArrowRight");
+    expect(separator.getAttribute("aria-valuenow")).toBe("320");
+    press("ArrowLeft");
     expect(separator.getAttribute("aria-valuenow")).toBe("336");
     press("PageUp");
     expect(separator.getAttribute("aria-valuenow")).toBe("384");

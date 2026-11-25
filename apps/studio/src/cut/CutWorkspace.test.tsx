@@ -451,10 +451,11 @@ describe("CutWorkspace single-page layout contract", () => {
     expect(shell).toContain('grid-template-rows: minmax(0, 1fr) 6px var(--cf-cut-timeline-height)');
     expect(shell).toContain('overflow: hidden');
     const narrow = css.slice(css.indexOf('@media (width < 960px)'), css.indexOf('@media (height < 480px)'));
-    expect(narrow).toContain('grid-template-columns: clamp(200px, 42vw, 320px) minmax(0, 1fr)');
-    expect(narrow).toMatch(/\.cf-cut-workspace\[data-feature-collapsed="true"\]\s*\{[^}]*grid-template-columns:\s*var\(--cf-cut-rail-width\) minmax\(0, 1fr\)/);
-    expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-feature-panel\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;/);
-    expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-player\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;/);
+    // 11-25: preview on the left, feature area on the right.
+    expect(narrow).toContain('grid-template-columns: minmax(0, 1fr) clamp(200px, 42vw, 320px)');
+    expect(narrow).toMatch(/\.cf-cut-workspace\[data-feature-collapsed="true"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) var\(--cf-cut-rail-width\)/);
+    expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-feature-panel\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;/);
+    expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-player\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;/);
     expect(narrow).toMatch(/\.cf-cut-workspace > \.cf-cut-timeline\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*grid-row:\s*3;/);
     expect(css).not.toContain('data-compact-view');
     expect(css).not.toContain('cf-cut-compact-switcher');
@@ -476,7 +477,10 @@ describe("CutWorkspace single-page layout contract", () => {
     expect(compactTabs).toMatch(/\.cf-cut-tools-button\s*\{[^}]*height:\s*26px;/);
     expect(compactTabs).toMatch(/\.cf-cut-time-readout\s*\{[^}]*width:\s*70px;[^}]*flex-basis:\s*70px;/);
     expect(compactTabs).toMatch(/\.cf-cut-volume-control\s*\{[^}]*width:\s*60px;[^}]*height:\s*26px;/);
-    expect(css).toMatch(/\.cf-cut-workspace\[data-feature-collapsed="true"\]\s*\{[^}]*grid-template-columns:\s*var\(--cf-cut-rail-width\) 0 minmax\(0, 1fr\)/);
+    expect(css).toMatch(/\.cf-cut-workspace\[data-feature-collapsed="true"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 0 var\(--cf-cut-rail-width\)/);
+    // The rail is on the outer right edge, so the panel lays out right to left.
+    expect(css).toMatch(/\.cf-cut-feature-panel\s*\{[^}]*flex-direction:\s*row-reverse;/);
+    expect(strip).toContain('border-left: 1px solid var(--hairline)');
   });
 
   it("owns canvas settings in the left pane and preserves the ratio draft without reloading on reopening", async () => {
@@ -1568,7 +1572,7 @@ describe("CutWorkspace single-page layout contract", () => {
     expect(
       Array.from(workspace?.querySelectorAll('.cf-cut-feature-panel [role="tab"]') ?? [])
         .map((tab) => tab.textContent),
-    ).toEqual(["剪口播", "字幕", "画布", "音频"]);
+    ).toEqual(["画面", "剪口播", "字幕", "画布", "音频"]);
     expect(workspace?.querySelector('[role="tabpanel"] [data-testid="koubo-transcript"]')).not.toBeNull();
     expect(harness.patchOperation).not.toHaveBeenCalled();
 
@@ -1579,7 +1583,7 @@ describe("CutWorkspace single-page layout contract", () => {
   it("keeps the resizer desktop-only while Timeline remains a full-width row", () => {
     const css = readFileSync("src/cut/cut.css", "utf8");
     expect(css).toContain("var(--cf-cut-transcript-width, 320px)");
-    expect(css.replace(/\s+/g, " ")).toContain("var(--cf-cut-transcript-width, 320px) 3px minmax(0, 1fr)");
+    expect(css.replace(/\s+/g, " ")).toContain("minmax(0, 1fr) 3px var(--cf-cut-transcript-width, 320px)");
     // The resizer already clamps this preference; another CSS cap makes
     // the visible width disagree with pointer/keyboard and ARIA values.
     expect(css).not.toContain("min(var(--cf-cut-transcript-width");
@@ -1634,7 +1638,7 @@ describe("CutWorkspace single-page layout contract", () => {
     const playerBefore = host.querySelector('[data-testid="cut-player"]');
     const timelineBefore = host.querySelector('[data-testid="cut-timeline"]');
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('.cf-cut-feature-panel [role="tab"]'));
-    expect(tabs.map(tab => tab.textContent)).toEqual(["剪口播", "字幕", "字幕样式", "画布", "音频"]);
+    expect(tabs.map(tab => tab.textContent)).toEqual(["画面", "剪口播", "字幕", "字幕样式", "画布", "音频"]);
     expect(host.querySelector('[role="tablist"]')?.getAttribute('aria-orientation')).toBe('vertical');
     const subtitleStyleTab = tabs.find((tab) => tab.textContent === "字幕样式");
     if (!playerBefore || !timelineBefore || !subtitleStyleTab) {
@@ -1710,8 +1714,8 @@ describe("CutWorkspace single-page layout contract", () => {
     ));
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["剪口播", "字幕", "画布", "音频"]);
-    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["画面", "剪口播", "字幕", "画布", "音频"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "false", "true", "false", "false"]);
     expect(host.querySelector(".cf-cut-feature-content--subtitle-style")).toBeNull();
     expect(host.querySelector('[data-testid="cut-player"]')).toBe(playerBefore);
     expect(host.querySelector('[data-testid="cut-timeline"]')).toBe(timelineBefore);

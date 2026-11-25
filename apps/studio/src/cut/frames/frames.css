@@ -1,0 +1,123 @@
+.cf-frames {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cf-frames__notice,
+.cf-frames__empty {
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hairline);
+  color: #e8b341;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cf-frames__notice.is-error { color: #ff8a8a; }
+.cf-frames__empty { color: var(--text-3); border-bottom: 0; }
+
+.cf-frames__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.cf-frame {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.cf-frame + .cf-frame { margin-top: 2px; }
+.cf-frame[data-current="true"] { border-color: rgb(60 230 172 / 45%); background: rgb(60 230 172 / 6%); }
+.cf-frame[data-has-note="true"] .cf-frame-thumb { box-shadow: inset 0 0 0 2px #e8b341; }
+
+.cf-frame-thumb {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 63px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: #000;
+  cursor: pointer;
+}
+
+.cf-frame-thumb:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; }
+
+.cf-frame-thumb__picture {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.cf-frame-thumb__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cf-frame-thumb__time {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 70%);
+  color: var(--text-1);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.cf-frame-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cf-frame-body textarea {
+  width: 100%;
+  min-height: 63px;
+  padding: 5px 7px;
+  resize: vertical;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--panel-input);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cf-frame-body textarea::placeholder { color: var(--text-3); }
+.cf-frame-body textarea:focus { outline: none; border-color: rgb(60 230 172 / 60%); }
+
+.cf-frame-status,
+.cf-frame-marker {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cf-frame-status.is-dirty { color: #e8b341; }
+.cf-frame-marker { color: #f3d58c; }

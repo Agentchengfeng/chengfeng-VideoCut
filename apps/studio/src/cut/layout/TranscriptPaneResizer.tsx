@@ -176,7 +176,8 @@ export function TranscriptPaneResizer({
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    setTemporaryWidth(drag.startWidth + event.clientX - drag.startClientX);
+    // The pane is on the right: dragging the separator left makes it wider.
+    setTemporaryWidth(drag.startWidth - (event.clientX - drag.startClientX));
     event.preventDefault();
   }, [setTemporaryWidth, workspaceRef]);
 
@@ -197,8 +198,8 @@ export function TranscriptPaneResizer({
 
   const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
     let next: number | null = null;
-    if (event.key === "ArrowLeft") next = width - 16;
-    if (event.key === "ArrowRight") next = width + 16;
+    if (event.key === "ArrowLeft") next = width + 16;
+    if (event.key === "ArrowRight") next = width - 16;
     if (event.key === "PageDown") next = width - 48;
     if (event.key === "PageUp") next = width + 48;
     if (event.key === "Home") next = bounds.min;

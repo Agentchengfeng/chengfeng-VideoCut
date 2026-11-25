@@ -148,10 +148,11 @@ select:focus-visible,
   --cf-cut-rail-width: 64px;
   --cf-cut-timeline-height: clamp(160px, 30dvh, 300px);
   display: grid;
+  /* Preview on the left, feature area on the right (11-25: the person asked for it there). */
   grid-template-columns:
-    var(--cf-cut-transcript-width, 320px)
+    minmax(0, 1fr)
     3px
-    minmax(0, 1fr);
+    var(--cf-cut-transcript-width, 320px);
   /* Keep transport and timeline on screen; long content scrolls within panes. */
   grid-template-rows: minmax(0, 1fr) 6px var(--cf-cut-timeline-height);
   column-gap: 0;
@@ -165,7 +166,7 @@ select:focus-visible,
 }
 
 .cf-cut-workspace[data-feature-collapsed="true"] {
-  grid-template-columns: var(--cf-cut-rail-width) 0 minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 0 var(--cf-cut-rail-width);
 }
 
 .cf-cut-workspace[data-feature-collapsed="true"] > .cf-cut-transcript-resizer {
@@ -173,12 +174,12 @@ select:focus-visible,
 }
 
 .cf-cut-workspace > .cf-cut-feature-panel {
-  grid-column: 1;
+  grid-column: 3;
   grid-row: 1;
 }
 
 .cf-cut-workspace > .cf-cut-player {
-  grid-column: 3;
+  grid-column: 1;
   grid-row: 1;
 }
 
@@ -272,11 +273,12 @@ select:focus-visible,
   background: #0a0a0b;
 }
 
-/* Left feature area ---------------------------------------------- */
+/* Right feature area --------------------------------------------- */
 
+/* The rail sits on the outer (right) edge; the open panel grows toward the preview. */
 .cf-cut-feature-panel {
   display: flex;
-  flex-direction: row;
+  flex-direction: row-reverse;
   background: var(--panel);
 }
 
@@ -291,7 +293,7 @@ select:focus-visible,
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  border-right: 1px solid var(--hairline);
+  border-left: 1px solid var(--hairline);
   background: #0a0a0b;
 }
 
@@ -2239,20 +2241,20 @@ select:focus-visible,
   .cf-cut-workspace {
     /* Content and preview remain visible together, including narrow windows.
        Scale the split instead of replacing either pane with a view toggle. */
-    grid-template-columns: clamp(200px, 42vw, 320px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 42vw, 320px);
   }
 
   .cf-cut-workspace[data-feature-collapsed="true"] {
-    grid-template-columns: var(--cf-cut-rail-width) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--cf-cut-rail-width);
   }
 
   .cf-cut-workspace > .cf-cut-feature-panel {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 1;
   }
 
   .cf-cut-workspace > .cf-cut-player {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 1;
   }
 
@@ -2298,7 +2300,7 @@ select:focus-visible,
     --cf-cut-rail-width: 56px;
   }
 
-  /* An expanded left pane leaves a small preview column. Keep the complete
+  /* An expanded right pane leaves a small preview column. Keep the complete
      transport usable without its wrapping rows consuming the entire stage. */
   .cf-cut-player-controls {
     padding: 4px;

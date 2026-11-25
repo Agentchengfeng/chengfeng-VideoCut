@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { studioBootGuard } from "../bootstrap/studioBootGuard";
 import { parseProjectHashRoute } from "../utils/projectRouting";
 import { CutWorkspace } from "./CutWorkspace";
+import type { CutFeatureTab } from "./features/CutFeaturePanel";
 import "./cut.css";
 
 interface CutRouteSnapshot {
   projectId: string | null;
   initialTime: number;
+  initialPanel: CutFeatureTab | undefined;
 }
 
 function readRouteSnapshot(): CutRouteSnapshot {
@@ -15,6 +17,8 @@ function readRouteSnapshot(): CutRouteSnapshot {
   return {
     projectId: route?.projectId ?? null,
     initialTime: Number.isFinite(rawTime) && rawTime >= 0 ? rawTime : 0,
+    // Only 画面 is addressable: it is where a review link should land.
+    initialPanel: route?.params.get("panel") === "frames" ? "frames" : undefined,
   };
 }
 
@@ -86,6 +90,7 @@ export function StandaloneCutApp() {
           key={route.projectId}
           projectId={route.projectId}
           initialTimelineTime={route.initialTime}
+          initialFeatureTab={route.initialPanel}
           onTimelineTimeCommit={replaceTimelineTime}
         />
       ) : (

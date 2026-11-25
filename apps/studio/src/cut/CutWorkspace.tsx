@@ -17,6 +17,7 @@ import { projectCanvasAspect } from "./useContainedPicture";
 import { CanvasSettings } from "./CanvasSettings";
 import { useKouboTranscript } from "../extensions/koubo/useKouboTranscript";
 import { CutFeaturePanel, type CutFeatureTab } from "./features/CutFeaturePanel";
+import { FrameNotesPanel, frameStep } from "./frames/FrameNotesPanel";
 import { SubtitlePane } from "./subtitle/SubtitlePane";
 import { SubtitleStyleSection } from "./subtitle/SubtitleStyleSection";
 import type { ActiveSubtitle } from "./subtitle/SubtitleOverlay";
@@ -224,10 +225,13 @@ function sameWordIdSet(left: ReadonlySet<string>, right: ReadonlySet<string>): b
 export function CutWorkspace({
   projectId,
   initialTimelineTime,
+  initialFeatureTab = "koubo",
   onTimelineTimeCommit,
 }: {
   projectId: string;
   initialTimelineTime: number;
+  /** A review link can open straight on 画面 (`?panel=frames`). */
+  initialFeatureTab?: CutFeatureTab;
   onTimelineTimeCommit: (time: number) => void;
 }) {
   const editList = useProjectEditList(projectId);
@@ -236,7 +240,7 @@ export function CutWorkspace({
   const transcript = useKouboTranscript(projectId);
   const cutSelection = useProjectCutSelection(projectId, transcript.cues);
   const subtitles = useProjectSubtitles(projectId);
-  const [featureTab, setFeatureTab] = useState<CutFeatureTab>("koubo");
+  const [featureTab, setFeatureTab] = useState<CutFeatureTab>(initialFeatureTab);
   const [featureCollapsed, setFeatureCollapsed] = useState(false);
   const [audioSettingsTarget, setAudioSettingsTarget] = useState<HTMLDivElement | null>(null);
   const openAudioSettings = useCallback(() => {
@@ -557,6 +561,8 @@ export function CutWorkspace({
     return () => { cancelled = true; };
   }, [projectId, editList.revision]);
 
+  const frameIndex = Math.floor(transport.timelineTime / frameStep(editList.document?.duration ?? 0) + 1e-6);
+
   const canUndo = undoDepth > 0 && editList.saveState !== "saving" && cutSelection.saveState !== "saving";
   const undoLastChange = useCallback(async () => {
     if (editList.saveState === "saving" || cutSelection.saveState === "saving") return;
@@ -676,6 +682,16 @@ export function CutWorkspace({
         subtitleStyleAvailable={subtitleStyleAvailable}
         canvasContent={<CanvasSettings presentation="panel" active={activeFeatureTab === "canvas" && !featureCollapsed} projectId={projectId} onSaved={() => { void projectWorkflow.refresh(); }} />}
         audioContent={<div ref={setAudioSettingsTarget} className="cf-cut-audio-settings-target" />}
+        framesContent={
+          <FrameNotesPanel
+            projectId={projectId}
+            document={editList.document}
+            editRevision={editList.revision}
+            currentIndex={frameIndex}
+            onSeek={seek}
+            active={activeFeatureTab === "frames" && !featureCollapsed}
+          />
+        }
       />
 
       <SubtitlePlaybackMarker

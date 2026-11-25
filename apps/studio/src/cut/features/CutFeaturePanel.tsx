@@ -4,7 +4,7 @@ import {
   type KouboTranscriptPaneProps,
 } from "../transcript/KouboTranscriptPane";
 
-export type CutFeatureTab = "koubo" | "subtitle" | "subtitle-style" | "canvas" | "audio";
+export type CutFeatureTab = "frames" | "koubo" | "subtitle" | "subtitle-style" | "canvas" | "audio";
 
 export interface CutFeaturePanelProps extends KouboTranscriptPaneProps {
   activeTab: CutFeatureTab;
@@ -19,6 +19,8 @@ export interface CutFeaturePanelProps extends KouboTranscriptPaneProps {
   subtitleProblemCount: number;
   canvasContent?: ReactNode;
   audioContent?: ReactNode;
+  /** 画面: the cut as a list of tiles in time order, each with a note for what is wrong there. */
+  framesContent?: ReactNode;
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
 }
@@ -39,6 +41,8 @@ const KouboTranscriptTabPanel = memo(function KouboTranscriptTabPanel(
 });
 
 const TABS: Array<{ id: CutFeatureTab; label: string }> = [
+  // Review starts from the picture: what is on screen at each moment, and what is wrong with it.
+  { id: "frames", label: "画面" },
   // "文稿" was the old name and it described the wrong thing: this pane decides
   // what to keep and what to drop, and the subtitle pane next to it is also a
   // script. Naming it after the job removes the ambiguity.
@@ -50,6 +54,7 @@ const TABS: Array<{ id: CutFeatureTab; label: string }> = [
 ];
 
 const ICON_PATHS: Record<CutFeatureTab, string> = {
+  frames: "M3 5h18v14H3z M7 5v14 M17 5v14 M3 9h4 M3 15h4 M17 9h4 M17 15h4",
   koubo: "M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5",
   subtitle: "M3 5h18v14H3z M6 10h5 M6 14h5 M14 10h4 M14 14h4",
   "subtitle-style": "M4 5h16 M12 5v15 M8 20h8 M4 3v4 M20 3v4",
@@ -81,6 +86,7 @@ export const CutFeaturePanel = memo(function CutFeaturePanel({
   subtitleProblemCount,
   canvasContent,
   audioContent,
+  framesContent,
   collapsed = false,
   onCollapsedChange,
   ...transcriptProps
@@ -97,6 +103,7 @@ export const CutFeaturePanel = memo(function CutFeaturePanel({
     (tab.id !== "subtitle-style" || subtitleStyleAvailable)
     && (tab.id !== "canvas" || canvasContent !== undefined)
     && (tab.id !== "audio" || audioContent !== undefined)
+    && (tab.id !== "frames" || framesContent !== undefined)
   ));
   const tabId = (tab: CutFeatureTab) => `cut-feature-${tab}-tab-${id}`;
   const panelId = (tab: CutFeatureTab) => `cut-feature-${tab}-panel-${id}`;
@@ -159,7 +166,7 @@ export const CutFeaturePanel = memo(function CutFeaturePanel({
           {onCollapsedChange && <button type="button" aria-label="收起功能面板" title="收起功能面板" onClick={() => {
             onCollapsedChange(true);
             buttons.current[displayedTab]?.focus();
-          }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>}
+          }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg></button>}
         </header>
 
       {/*
@@ -206,6 +213,7 @@ export const CutFeaturePanel = memo(function CutFeaturePanel({
         </section>
       )}
       {canvasContent !== undefined && <section id={panelId("canvas")} className="cf-cut-feature-content cf-cut-feature-content--settings" role="tabpanel" aria-labelledby={tabId("canvas")} hidden={collapsed || displayedTab !== "canvas"} tabIndex={0}>{canvasContent}</section>}
+      {framesContent !== undefined && <section id={panelId("frames")} className="cf-cut-feature-content cf-cut-feature-content--frames" role="tabpanel" aria-labelledby={tabId("frames")} hidden={collapsed || displayedTab !== "frames"} tabIndex={-1}>{framesContent}</section>}
       {audioContent !== undefined && <section id={panelId("audio")} className="cf-cut-feature-content cf-cut-feature-content--settings" role="tabpanel" aria-labelledby={tabId("audio")} hidden={collapsed || displayedTab !== "audio"} tabIndex={0}>{audioContent}</section>}
       </div>
     </aside>
